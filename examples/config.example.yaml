@@ -1,0 +1,102 @@
+# HoneyBadger config — copy this to config.yaml and fill in real values.
+# NEVER commit config.yaml (with real tokens) to a public repo.
+
+program_name: "Example Corp Bug Bounty"
+
+scope:
+  allowed_domains:
+    - "*.example.com"
+    - "api.example.com"
+  allowed_paths:
+    - "*"
+  excluded_paths:
+    - "/admin/delete*"
+  out_of_scope_domains:
+    - "staging-internal.example.com"
+
+auth:
+  account_a:
+    headers:
+      Authorization: "Bearer PASTE_TOKEN_A_HERE"
+    cookies: {}
+  account_b:
+    headers:
+      Authorization: "Bearer PASTE_TOKEN_B_HERE"
+    cookies: {}
+
+# Endpoints that belong to / are visible to account_a.
+# HoneyBadger will try each one with account_b's credentials to see
+# if B can also access A's object (potential IDOR).
+idor_endpoints:
+  - "https://api.example.com/orders/1001"
+  - "https://api.example.com/profile/1001"
+
+# Endpoints to test for CORS misconfiguration.
+cors_endpoints:
+  - "https://api.example.com/account/settings"
+  - "https://api.example.com/user/me"
+
+# Minimum delay between every outbound request (IDOR, CORS, and nuclei all
+# share this). Raise it if the program's WAF starts blocking you.
+rate_limit:
+  delay_seconds: 1.5      # seconds between requests
+  jitter_seconds: 0.5     # random extra 0-0.5s on top, avoids a robotic fixed pattern
+
+# Targets for nuclei (requires `nuclei` installed separately — see README).
+# Covers XSS, SQLi, SSRF, CSRF, misconfigurations, known CVEs via community templates.
+nuclei_targets:
+  - "https://api.example.com"
+  - "https://www.example.com"
+
+# Optional: restrict to specific template tags instead of nuclei's full default set.
+nuclei_tags:
+  - "xss"
+  - "sqli"
+  - "ssrf"
+  - "csrf"
+  - "cors"
+  - "exposure"
+
+# Optional: only report these severities (reduces noise).
+nuclei_severity:
+  - "medium"
+  - "high"
+  - "critical"
+
+# Targets for dalfox (requires `dalfox` installed separately — see README).
+# Dedicated XSS scanner: parameter mining + payload generation + verification.
+# Give it URLs WITH query parameters — that's what it fuzzes.
+dalfox_targets:
+  - "https://api.example.com/search?q=test"
+  - "https://www.example.com/profile?id=1"
+
+# Passes dalfox's own --waf-evasion flag: dalfox detects a WAF in front of
+# the target and adjusts its payload encoding/timing accordingly. This is
+# dalfox's built-in behavior, not logic HoneyBadger implements itself.
+dalfox_waf_evasion: false
+
+# Add as many roles as you have test accounts for (not just account_a/b).
+# auth:
+#   admin:
+#     headers: { Authorization: "Bearer ADMIN_TOKEN" }
+#   user:
+#     headers: { Authorization: "Bearer USER_TOKEN" }
+#   anonymous: {}   # no headers = unauthenticated request
+
+# Access control matrix: for each endpoint, declare which roles SHOULD be
+# able to access it. Every configured role (including ones NOT listed
+# here) gets tried; any unlisted role that still gets a 2xx is flagged.
+access_control_endpoints:
+  - url: "https://api.example.com/admin/users"
+    method: "GET"
+    allowed_roles: ["admin"]
+  - url: "https://api.example.com/account/1001"
+    method: "DELETE"
+    allowed_roles: ["admin", "user"]
+
+# JWT check (requires `jwt_tool` installed separately — see README).
+# Give it one live token + the endpoint that accepts it; jwt_tool's
+# playbook scan tries alg:none, weak secrets, algorithm confusion, etc.
+jwt_check:
+  token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...."
+  target_url: "https://api.example.com/profile"

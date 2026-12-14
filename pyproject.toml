@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "honeybadger-bb"
+version = "0.1.0"
+description = "Scoped bug bounty recon/checks helper — IDOR, CORS, access control, plus orchestrated nuclei/dalfox/jwt_tool wrappers."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Your Name" }]
+keywords = ["bug-bounty", "security", "idor", "cors", "pentest"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Security",
+    "Intended Audience :: Information Technology",
+]
+dependencies = [
+    "requests>=2.31.0",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "flask>=3.0",   # used only by the test-suite's mock server
+]
+
+[project.urls]
+Homepage = "https://github.com/YOUR_USERNAME/honeybadger"
+Issues = "https://github.com/YOUR_USERNAME/honeybadger/issues"
+
+[project.scripts]
+honeybadger = "honeybadger.main:cli"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
